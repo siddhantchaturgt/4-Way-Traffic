@@ -1,0 +1,218 @@
+# rtl
+
+    // 4 Way Traffic Controller
+module traffic_controller(
+    input clk,
+    input reset,
+    input ped_request,
+
+    output reg [2:0] north_light,
+    output reg [2:0] south_light,
+    output reg [2:0] east_light,
+    output reg [2:0] west_light
+);
+
+    // Traffic light codes
+    // 001 = RED
+    // 010 = YELLOW
+    // 100 = GREEN
+
+    parameter RED    = 3'b001;
+    parameter YELLOW = 3'b010;
+    parameter GREEN  = 3'b100;
+
+    // FSM states
+    parameter NS_GREEN  = 2'b00;
+    parameter NS_YELLOW = 2'b01;
+    parameter EW_GREEN  = 2'b10;
+    parameter EW_YELLOW = 2'b11;
+
+    reg [1:0] current_state;
+    reg [1:0] next_state;
+
+    // Counter
+    reg [3:0] counter;
+
+    // Timing
+    parameter GREEN_TIME  = 10;
+    parameter YELLOW_TIME = 3;
+
+
+    //================================================
+    // STATE REGISTER AND COUNTER
+    //================================================
+
+    always @(posedge clk) begin
+
+        if (reset) begin
+            current_state <= NS_GREEN;
+            counter <= 0;
+        end
+
+        else begin
+
+            current_state <= next_state;
+
+            if (current_state != next_state)
+                counter <= 0;
+            else
+                counter <= counter + 1;
+
+        end
+
+    end
+
+
+    //================================================
+    // NEXT STATE LOGIC
+    //================================================
+
+    always @(*) begin
+
+        next_state = current_state;
+
+        case (current_state)
+
+            // North-South GREEN
+            NS_GREEN: begin
+
+                // Pedestrian request causes early change
+                if (ped_request)
+                    next_state = NS_YELLOW;
+
+                // Normal timing
+                else if (counter == GREEN_TIME - 1)
+                    next_state = NS_YELLOW;
+
+            end
+
+
+            // North-South YELLOW
+            NS_YELLOW: begin
+
+                if (counter == YELLOW_TIME - 1)
+                    next_state = EW_GREEN;
+
+            end
+
+
+            // East-West GREEN
+            EW_GREEN: begin
+
+                // Pedestrian request causes early change
+                if (ped_request)
+                    next_state = EW_YELLOW;
+
+                // Normal timing
+                else if (counter == GREEN_TIME - 1)
+                    next_state = EW_YELLOW;
+
+            end
+
+
+            // East-West YELLOW
+            EW_YELLOW: begin
+
+                if (counter == YELLOW_TIME - 1)
+                    next_state = NS_GREEN;
+
+            end
+
+
+            // Safety condition
+            default: begin
+                next_state = NS_GREEN;
+            end
+
+        endcase
+
+    end
+
+
+    //================================================
+    // TRAFFIC LIGHT OUTPUT LOGIC
+    //================================================
+
+    always @(*) begin
+
+        // Default: all RED
+        north_light = RED;
+        south_light = RED;
+        east_light  = RED;
+        west_light  = RED;
+
+        case (current_state)
+
+            //========================================
+            // NORTH-SOUTH GREEN
+            //========================================
+            NS_GREEN: begin
+
+                north_light = GREEN;
+                south_light = GREEN;
+
+                east_light = RED;
+                west_light = RED;
+
+            end
+
+
+            //========================================
+            // NORTH-SOUTH YELLOW
+            //========================================
+            NS_YELLOW: begin
+
+                north_light = YELLOW;
+                south_light = YELLOW;
+
+                east_light = RED;
+                west_light = RED;
+
+            end
+
+
+            //========================================
+            // EAST-WEST GREEN
+            //========================================
+            EW_GREEN: begin
+
+                north_light = RED;
+                south_light = RED;
+
+                east_light = GREEN;
+                west_light = GREEN;
+
+            end
+
+
+            //========================================
+            // EAST-WEST YELLOW
+            //========================================
+            EW_YELLOW: begin
+
+                north_light = RED;
+                south_light = RED;
+
+                east_light = YELLOW;
+                west_light = YELLOW;
+
+            end
+
+
+            //========================================
+            // DEFAULT
+            //========================================
+            default: begin
+
+                north_light = RED;
+                south_light = RED;
+                east_light = RED;
+                west_light = RED;
+
+            end
+
+        endcase
+
+    end
+
+endmodule
