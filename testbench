@@ -1,0 +1,105 @@
+`timescale 1ns/1ps
+
+module tb_traffic_controller;
+
+    //===============================================
+    // INPUTS
+    //===============================================
+
+    reg clk;
+    reg reset;
+    reg ped_request;
+
+
+    //===============================================
+    // OUTPUTS
+    //===============================================
+
+    wire [2:0] north_light;
+    wire [2:0] south_light;
+    wire [2:0] east_light;
+    wire [2:0] west_light;
+
+
+    //===============================================
+    // DEVICE UNDER TEST
+    //===============================================
+
+    traffic_controller dut (
+
+        .clk(clk),
+        .reset(reset),
+        .ped_request(ped_request),
+
+        .north_light(north_light),
+        .south_light(south_light),
+        .east_light(east_light),
+        .west_light(west_light)
+
+    );
+
+
+    //===============================================
+    // CLOCK GENERATION
+    //===============================================
+
+    initial begin
+
+        clk = 0;
+
+        forever
+            #5 clk = ~clk;
+
+    end
+
+
+    //===============================================
+    // TEST SEQUENCE
+    //===============================================
+
+    initial begin
+
+        // Initial conditions
+        reset = 1;
+        ped_request = 0;
+
+        // Keep reset active
+        #20;
+
+        // Release reset
+        reset = 0;
+
+
+        //===========================================
+        // NORMAL OPERATION
+        //===========================================
+
+        #50;
+
+
+        //===========================================
+        // PEDESTRIAN REQUEST
+        //===========================================
+
+        ped_request = 1;
+
+        // Keep pedestrian request active
+        #10;
+
+        // Release pedestrian request
+        ped_request = 0;
+
+
+        //===========================================
+        // Continue normal operation
+        //===========================================
+
+        #250;
+
+
+        // End simulation
+        $finish;
+
+    end
+
+endmodule
