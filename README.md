@@ -60,9 +60,5 @@ Simulation waveforms are included to demonstrate state transitions and traffic s
 - Emergency vehicle priority
 - Adaptive traffic timing
 - FPGA implementation
-
-## Author
-Electronics and Telecommunication Engineering
-
 ---
 **Part of my RTL Design and VLSI Learning Portfolio.**
